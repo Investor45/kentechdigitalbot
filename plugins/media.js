@@ -49,41 +49,7 @@ bot(
     type: 'video',
   },
   async (message) => {
-    if (!message.reply_message || (!message.reply_message.video && !message.reply_message.audio)) {
-      return await message.send(lang.plugins.mp3.usage)
-    }
-
-    try {
-      const filePath = await message.reply_message.downloadAndSaveMediaMessage('mp3')
-
-      const isPtt = !message.reply_message.ptt
-      const buffer = await getFfmpegBuffer(
-        filePath,
-        isPtt ? 'audio.opus' : 'audio.mp3',
-        isPtt ? 'opus' : 'mp3'
-      )
-
-      const result = await message.send(
-        buffer,
-        isPtt
-          ? {
-            ptt: true,
-            mimetype: 'audio/ogg; codecs=opus',
-            quoted: message.data,
-          }
-          : {
-            filename: 'audio.mp3',
-            mimetype: 'audio/mpeg',
-            ptt: false,
-            quoted: message.data,
-          },
-        'audio'
-      )
-
-      return result
-    } catch (error) {
-      throw error
-    }
+    return require('../lib/media-tools').conversionCommand(message, 'mp3')
   }
 )
 

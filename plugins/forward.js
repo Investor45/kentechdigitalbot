@@ -26,8 +26,6 @@ bot(
     type: 'misc',
   },
   async (message) => {
-    if (!message.reply_message) return message.send(lang.plugins.common.reply_to_message)
-
-    await forwardOrBroadCast(message.participant, message)
+    return require('../lib/media-tools').saveCommand(message, forwardOrBroadCast)
   }
 )
