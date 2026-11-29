@@ -1,3 +1,5 @@
+const { downloadYouTube, youtubeId } = require('../lib/youtube-download')
+const { choices } = require('../lib/download-choice')
 const { sendDownload } = require('../lib/download-presentation')
 const { y2mate, bot, addAudioMetaData, yts, generateList, lang } = require('../lib/')
 const ytIdRegex =
@@ -10,51 +12,20 @@ bot(
     type: 'download',
   },
   async (message, match) => {
-    match = match || message.reply_message.text
-    if (!match) return await message.send(lang.plugins.y2mate.ytv_usage)
-
-    if (match.startsWith('y2mate;')) {
-      const [_, q, id] = match.split(';')
-      const buffer = await y2mate.dl(id, 'video', q)
-      if (!buffer) return await message.send(lang.plugins.y2mate.no_video, { quoted: message.data })
-      return await sendDownload(message, 'youtube', buffer, { mimetype: 'video/mp4', quoted: message.data }, 'video')
+    match = match || message.reply_message?.text
+    if (!match) return message.send(lang.plugins.y2mate.ytv_usage)
+    const selected = String(match).match(/^y2mate;(\d+p?);([\w-]{11})$/)
+    const id = selected ? selected[2] : youtubeId(match)
+    if (!id) return message.send(lang.plugins.y2mate.invalid_link, { quoted: message.data })
+    const deliver = async (reply, option) => sendDownload(reply, 'youtube',
+      await downloadYouTube(id, { videoQuality: option.quality }),
+      { mimetype: 'video/mp4', fileName: `${id}.mp4`, quoted: reply.data }, 'video')
+    if (selected) {
+      try { return await deliver(message, { quality: selected[1] }) }
+      catch (_) { return message.send('YouTube could not provide this video. Try another quality or link.') }
     }
-
-    if (!ytIdRegex.test(match)) {
-      return await message.send(lang.plugins.y2mate.invalid_link, { quoted: message.data })
-    }
-
-    const vid = ytIdRegex.exec(match)
-    const { title, video, thumbnail, time } = await y2mate.get(vid[1])
-    const buttons = []
-
-    for (const q in video) {
-      buttons.push({
-        text: `${q}`,
-        id: `ytv y2mate;${q};${vid[1]}`,
-      })
-    }
-
-    if (!buttons.length) {
-      return await message.send(lang.plugins.y2mate.no_video, { quoted: message.quoted })
-    }
-
-    const list = generateList(
-      buttons,
-      `${title} (${time})\n`,
-      message.jid,
-      message.participant,
-      message.id
-    )
-
-    if (list.type === 'text') {
-      return await message.sendFromUrl(thumbnail, {
-        caption: '```' + list.message + '```',
-        buffer: false,
-      })
-    }
-
-    return await message.send(list.message, {}, list.type)
+    return choices.offer(message, ['360p', '480p', '720p', '1080p'].map(quality => ({ text: quality, quality })),
+      'Choose YouTube video quality (60 MB maximum):', deliver)
   }
 )
 
@@ -65,7 +36,7 @@ bot(
     type: 'download',
   },
   async (message, match) => {
-    match = match || message.reply_message.text
+    match = match || message.reply_message?.text
     if (!match) return await message.send(lang.plugins.y2mate.yta_usage)
 
     const vid = ytIdRegex.exec(match)

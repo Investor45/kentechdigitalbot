@@ -1,5 +1,6 @@
 const { sendDownloadedUrl } = require('../lib/download-presentation')
-const { facebook, bot, generateList, isUrl, lang } = require('../lib/')
+const { facebook, bot, isUrl, lang } = require('../lib/')
+const { choices } = require('../lib/download-choice')
 
 bot(
   {
@@ -14,7 +15,11 @@ bot(
       return message.send(lang.plugins.fb.example)
     }
 
-    const result = await facebook(match)
+    let result
+    try { result = await facebook(match) } catch (_) {
+      return message.send('Facebook could not provide this video. Check that the link is public and try again.')
+    }
+    result = (Array.isArray(result) ? result : []).filter(e => e && /^https:\/\//i.test(e.url || ''))
 
     if (!result.length) {
       return message.send(lang.plugins.fb.invalid, {
@@ -26,17 +31,9 @@ bot(
       return sendDownloadedUrl(message, 'facebook', result[0].url, { quoted: message.data })
     }
 
-    const list = generateList(
-      result.map((e) => ({
-        id: `upload ktech:facebook ${e.url}`,
-        text: e.quality,
-      })),
-      lang.plugins.fb.quality,
-      message.jid,
-      message.participant,
-      message.id
-    )
-
-    return message.send(list.message, {}, list.type)
+    return choices.offer(message, result.map(e => ({ url: e.url, text: e.quality || 'Video' })),
+      lang.plugins.fb.quality, (reply, option) => sendDownloadedUrl(reply, 'facebook', option.url, { quoted: reply.data }))
   }
 )
+for (const fromMe of [false, true]) bot({ on: 'text', fromMe, type: 'facebookQuality' },
+  (message, match) => choices.select(message, message.text || match))
