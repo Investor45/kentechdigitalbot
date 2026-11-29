@@ -9,7 +9,7 @@ const { parseGroupIds } = require('../lib/download-groups')
 
 const STATE_FILE = path.join(__dirname, '..', 'auto-download-groups.json')
 const URL_PATTERN = /https?:\/\/[^\s]+/i
-const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'www.youtu.be'])
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com', 'youtu.be', 'www.youtu.be'])
 
 function loadGroups() {
   try {
@@ -48,9 +48,9 @@ function saveGroups() {
 function platformFor(url) {
   const host = new URL(url).hostname.toLowerCase()
   if (YOUTUBE_HOSTS.has(host)) return 'youtube'
-  if (host.includes('facebook.com') || host === 'fb.watch') return 'facebook'
+  if ((host === 'facebook.com' || host.endsWith('.facebook.com')) || host === 'fb.watch') return 'facebook'
   if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) return 'tiktok'
-  if (host.includes('instagram.com')) return 'instagram'
+  if ((host === 'instagram.com' || host.endsWith('.instagram.com'))) return 'instagram'
   return null
 }
 
@@ -96,7 +96,11 @@ async function sendPrivateDownload(message, payload) {
   if (!/@(?:s\.whatsapp\.net|lid)$/.test(recipient)) {
     throw new Error('Could not identify the sender for private delivery')
   }
-  return message.client.sendMessage(recipient, payload)
+  const result = await message.client.sendMessage(recipient, payload)
+  if (payload.video && !result?.key?.id && !result?.message?.key?.id) {
+    throw new Error('WhatsApp did not confirm the private video send')
+  }
+  return result
 }
 
 async function deleteSourceLink(message) {
@@ -126,7 +130,7 @@ async function handleLink(message) {
 
   activeGroups.add(jid)
   try {
-    await message.send(`🔥 ${platformName(platform).toUpperCase()} VIDEO DOWNLOADING...`, { quoted: message.data })
+    await message.send(`🔥 ${platformName(platform).toUpperCase()} VIDEO DOWNLOADING... I will send it to you privately.`, { quoted: message.data })
     const media = await download(platform, url, message)
     if (!media) return message.send('I could not download that video.', { quoted: message.data })
 
@@ -155,7 +159,7 @@ async function handleLink(message) {
     return message.send('✅ Video downloaded and sent to you privately.', { quoted: message.data })
   } catch (error) {
     process.stderr.write(`[auto-download:${platform}] ${error.code || error.name || 'Error'}\n`)
-    return message.send('The video could not be downloaded.', { quoted: message.data })
+    return message.send('The video could not be downloaded or sent privately. Your original link has been kept; please try again.', { quoted: message.data })
   } finally {
     activeGroups.delete(jid)
   }
