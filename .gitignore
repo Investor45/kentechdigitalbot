@@ -35,3 +35,5 @@ ai-support.json*
 ai-support-shop.json*
 command-health.json*
 .media-venv/
+
+.media-node/
