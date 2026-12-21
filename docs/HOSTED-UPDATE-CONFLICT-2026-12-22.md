@@ -32,3 +32,9 @@ sudo python3 /home/administrator/repair-hosted-updater-e706e9d.py
 ```
 
 Enter the sudo password privately. If it reports success, send a new `.update now`. Installing the broker and verifying the actual bot update remain outstanding.
+
+## Excluded test files follow-up
+
+The owner subsequently reported the same conflict for `lib/test/receive-activation.test.js` while installing the contact-status payload routing fix. The hosted installer also excludes test directories, except `lib/test/test.js`, which is a production helper. The broker now preserves absent, previously tracked files under `lib/test/`, with that explicit runtime-helper exception. Present customized test files and missing/changed runtime helpers still fail closed. Newly introduced files retain normal update handling.
+
+The v2 repair upgrades both the original broker and the already-repaired vars-only broker, refusing unexpected layouts. Eight planner/repair tests passed locally and on the authorized Linux VPS with Python 3.14.4. The helper was staged at `/home/administrator/repair-hosted-updater-v2.py`; root installation and the subsequent bot update remain outstanding. Run `sudo python3 /home/administrator/repair-hosted-updater-v2.py` in the interactive SSH terminal, then issue a new owner `.update now` request. This changes only the broker; it does not restart customer bots or overwrite auth, database or settings data.

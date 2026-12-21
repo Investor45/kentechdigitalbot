@@ -12,12 +12,17 @@ TIMER = 'kentech-hosted-update.timer'
 SERVICE = 'kentech-hosted-update.service'
 DECLARATION = "HOSTED_OMITTED_FILES = frozenset({'plugins/vars.js'})"
 ANCHOR = '        old, new, current = blob(previous, name), blob(latest, name), files.read(name)\n'
-GUARD = '        if name in HOSTED_OMITTED_FILES and old is not None and current is None:\n            continue\n'
+OLD_GUARD = '        if name in HOSTED_OMITTED_FILES and old is not None and current is None:\n            continue\n'
+GUARD = "        omitted = name in HOSTED_OMITTED_FILES or (name.startswith('lib/test/') and name != 'lib/test/test.js')\n        if omitted and old is not None and current is None:\n            continue\n"
 
 
 def patched(source):
     if DECLARATION in source and ANCHOR + GUARD in source:
         return source
+    if DECLARATION in source and source.count(ANCHOR + OLD_GUARD) == 1:
+        result = source.replace(ANCHOR + OLD_GUARD, ANCHOR + GUARD)
+        compile(result, str(TARGET), 'exec')
+        return result
     if 'HOSTED_OMITTED_FILES' in source:
         raise ValueError('Unexpected existing omission policy; operator review required')
     if source.count(ANCHOR) != 1 or source.count('\ndef plan(') != 1:

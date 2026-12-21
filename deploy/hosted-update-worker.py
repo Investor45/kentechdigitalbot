@@ -154,7 +154,8 @@ def plan(files, previous, latest):
         if not parts or any(p.startswith('.') or p in PROTECTED for p in parts):
             raise ValueError('Release touches protected runtime files; contact hosting support')
         old, new, current = blob(previous, name), blob(latest, name), files.read(name)
-        if name in HOSTED_OMITTED_FILES and old is not None and current is None:
+        omitted = name in HOSTED_OMITTED_FILES or (name.startswith('lib/test/') and name != 'lib/test/test.js')
+        if omitted and old is not None and current is None:
             continue
         if name == 'package.json':
             before, after, installed = json.loads(old), json.loads(new), json.loads(current)

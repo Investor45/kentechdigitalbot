@@ -59,6 +59,15 @@ class PlannerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'protected runtime files'):
             self.plan({}, {}, {'config.env': b'isolated fixture'})
 
+    def test_absent_installer_excluded_tests_preserved_but_runtime_helper_protected(self):
+        name = 'lib/test/receive-activation.test.js'
+        self.assertEqual(self.plan({}, {name: b'old'}, {name: b'new'}), {})
+        for path in [name, 'lib/test/test.js']:
+            with self.assertRaisesRegex(ValueError, 'Local customization conflicts'):
+                self.plan({path: b'custom'}, {path: b'old'}, {path: b'new'})
+        with self.assertRaisesRegex(ValueError, 'Local customization conflicts'):
+            self.plan({}, {'lib/test/test.js': b'old'}, {'lib/test/test.js': b'new'})
+
 
 class RepairTests(unittest.TestCase):
     def test_installer_is_narrow_idempotent_and_keeps_other_code(self):
@@ -72,6 +81,8 @@ class RepairTests(unittest.TestCase):
         self.assertIn(repair.DECLARATION, result)
         self.assertIn(repair.ANCHOR + repair.GUARD, result)
         self.assertIn("def apply(files, changes, identity):", result)
+        installed_v1 = current.replace(repair.GUARD, repair.OLD_GUARD)
+        self.assertEqual(repair.patched(installed_v1), current)
         for invalid in ['unrecognized updater', previous.replace('PROTECTED = ', 'CHANGED = ')]:
             with self.assertRaises(ValueError): repair.patched(invalid)
 
