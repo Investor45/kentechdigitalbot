@@ -32,7 +32,11 @@ def inspect(root, label, service=None):
         result['startup_auto_view'] = value if re.fullmatch(r'[A-Za-z0-9 _-]{0,50}', value) else '[nonstandard mode]'
     for name, fields in {
         'status-viewer-health.json': ['installed', 'connected', 'received', 'viewed', 'failed', 'raw_statuses', 'at'],
-        'command-health.json': ['connected', 'message_events', 'message_count', 'transport_messages', 'history_events', 'at'],
+        'command-health.json': ['connected', 'message_events', 'message_count', 'transport_messages', 'history_events',
+                                'event_buffering', 'received_nodes', 'offline_previews', 'offline_pending',
+                                'offline_complete', 'offline_batches', 'status_acks', 'status_payloads',
+                                'status_routed', 'status_receiver_unavailable', 'receive_control_failed',
+                                'last_received_at', 'pending', 'running', 'paused', 'processed', 'failed', 'at'],
     }.items():
         data = read_json(root / name)
         result[name] = {key: data[key] for key in fields if key in data}

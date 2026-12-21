@@ -1,0 +1,13 @@
+# Route contact status payloads into the native receiver
+
+Live diagnostics supplied by the owner showed startup mode true, active connection, offline_complete=true, event_buffering=false, empty queues and no receive failures. status_acks=5 while raw_statuses=received=viewed=0. These counts alone do not prove all five stanzas contained contact posts.
+
+Inspection found the compatibility CB:status handler only sent a transport ACK, even when a status stanza contained a contact-status payload. This discarded the payload before normal message processing. Upstream reports the same ack-only limitation in https://github.com/WhiskeySockets/Baileys/issues/2903 and describes routing status payloads into the normal receiver. Its tested example is group status; contact-status routing still needs verification on this account.
+
+The fallback now routes only from=status@broadcast stanzas containing an enc child through the existing CB:message receiver. The original node, including tag=status, remains intact, letting the library own all message processing and acknowledgements. No custom cryptographic processing, fabricated messages, manual receipt shortcut, contact enumeration or historical replay is introduced. No extra ACK is sent for a routed payload. Native CB:status handling, where present, remains authoritative. Other control/group/newsletter packets retain the existing ACK behavior.
+
+Anonymous status_payloads, status_routed and status_receiver_unavailable counters were added to existing health metadata and the diagnostic allowlist. Packet contents and addresses are not persisted. status_routed measures handoff, not successful message processing or a visible viewer-list entry.
+
+40 local Node tests passed across receive-activation, status-viewer, connection-policy, status-setting, variable-command and command-health suites. New regression cases cover original-node handoff, no double ACK, fallback without a receiver, and no unrelated-group/newsletter routing. These tests use isolated socket/opaque payload fixtures, not live media processing. Native WhatsApp receipt visibility and private forwarding remain unverified.
+
+After deploying to the target bot, post a new status from a consenting second account without opening it on the linked account. Expect status_payloads/status_routed then raw_statuses/received to increase. Verify automatic viewer-list entry and, when enabled, private forwarded media. On failure compare counters before any further code change. Roll back the target's receive-activation.js from its broker backup if the connection or message processing regresses; preserve all session/settings/database data and restart only that instance.
