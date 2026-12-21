@@ -60,4 +60,20 @@ class PlannerTests(unittest.TestCase):
             self.plan({}, {}, {'config.env': b'isolated fixture'})
 
 
+class RepairTests(unittest.TestCase):
+    def test_installer_is_narrow_idempotent_and_keeps_other_code(self):
+        repair_spec = importlib.util.spec_from_file_location('repair', Path(__file__).with_name('repair-hosted-updater.py'))
+        repair = importlib.util.module_from_spec(repair_spec)
+        repair_spec.loader.exec_module(repair)
+        current = Path(__file__).with_name('hosted-update-worker.py').read_text()
+        previous = current.replace("HOSTED_OMITTED_FILES = frozenset({'plugins/vars.js'})\n", '').replace(repair.GUARD, '')
+        result = repair.patched(previous)
+        self.assertEqual(repair.patched(result), result)
+        self.assertIn(repair.DECLARATION, result)
+        self.assertIn(repair.ANCHOR + repair.GUARD, result)
+        self.assertIn("def apply(files, changes, identity):", result)
+        for invalid in ['unrecognized updater', previous.replace('PROTECTED = ', 'CHANGED = ')]:
+            with self.assertRaises(ValueError): repair.patched(invalid)
+
+
 if __name__ == '__main__': unittest.main()
