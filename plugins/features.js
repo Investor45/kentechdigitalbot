@@ -21,7 +21,7 @@ const FEATURES = [
   'COMMANDS',
   '.features  - show this feature list',
   '.status no-dl  - automatically view statuses without downloading',
-  '.update now  - install the latest GitHub version on PM2 deployments',
+  '.update now  - install the latest GitHub version',
   '.groupids  - list group IDs',
   '.bulkstatus  - prepare bulk status commands',
   '.autodownload  - manage automatic downloads',

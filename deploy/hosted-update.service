@@ -1,0 +1,9 @@
+[Unit]
+Description=Apply owner-requested hosted WhatsApp GitHub updates
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/kentech-paid-whatsapp/hosted-update-worker.py
+TimeoutStartSec=300
+UMask=0077
