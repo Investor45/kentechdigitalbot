@@ -3,7 +3,7 @@ const { bot } = require('../lib/')
 const START_MESSAGE = `
 PREFIX    : .
 MENU      : .menu | .help | .list
-VERSION   : 6.0.5
+VERSION   : ${require('../package.json').version}
 PLUGINS   : 183
 E-PLUGINS : 46
 🛡️ SUDO      : 237670217260
