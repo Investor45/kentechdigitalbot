@@ -20,6 +20,10 @@ CACHE = Path('/var/cache/kentech-hosted-updates')
 REGISTRY = Path('/var/lib/kentech-paid-whatsapp')
 STATE = Path('/var/lib/private')
 PROTECTED = {'config.env', 'config.json', 'database.db', 'node_modules', 'sessions', 'auth', 'backups'}
+# The hosted installer intentionally excludes this upstream plugin. An update
+# must preserve that policy, rather than recreate it or report a local edit.
+# This is deliberately not a general exemption for missing/customized files.
+HOSTED_OMITTED_FILES = frozenset({'plugins/vars.js'})
 
 
 def command(args, timeout=60):
@@ -150,6 +154,8 @@ def plan(files, previous, latest):
         if not parts or any(p.startswith('.') or p in PROTECTED for p in parts):
             raise ValueError('Release touches protected runtime files; contact hosting support')
         old, new, current = blob(previous, name), blob(latest, name), files.read(name)
+        if name in HOSTED_OMITTED_FILES and old is not None and current is None:
+            continue
         if name == 'package.json':
             before, after, installed = json.loads(old), json.loads(new), json.loads(current)
             for key in ('dependencies', 'devDependencies', 'optionalDependencies', 'engines'):
