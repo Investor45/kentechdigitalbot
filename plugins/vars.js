@@ -1,4 +1,6 @@
 const { bot, setVar, getVars, delVar, sortObject, lang } = require('../lib')
+const { registerOwnerCommand } = require('../lib/owner-commands')
+const { parseVariable } = require('../lib/variable-command')
 
 bot(
   {
@@ -31,20 +33,23 @@ bot(
   }
 )
 
-bot(
-  {
-    pattern: 'setvar ?(.*)',
-    desc: lang.plugins.setvar.desc,
-    type: 'vars',
-  },
+registerOwnerCommand(bot, 'setvar',
   async (message, match) => {
-    const [key, ...values] = match.split('=')
-    if (!match || values.length === 0) return await message.send(lang.plugins.setvar.usage)
-    const value = values.join('=').trim()
-    const keyValue = key.trim().toUpperCase()
-    await setVar({ [keyValue]: value }, message.id)
-    await message.send(lang.plugins.setvar.success.format(keyValue, value))
-  }
+    if (message.isGroup || String(message.jid || '').endsWith('@g.us'))
+      return message.send('Use setvar in a private chat with this bot.')
+    const parsed = parseVariable(match)
+    if (!parsed) return message.send('Usage: .setvar KEY=value\nExample: .setvar AUTO_STATUS_VIEW=no-dl')
+    try {
+      await setVar({ [parsed.key]: parsed.value }, message.id)
+      // Apply immediately to the same session read by the status viewer.
+      const state = require('../lib/config')[message.id]
+      if (state?.env) state.env[parsed.key] = parsed.value
+    } catch (_) {
+      return message.send('Could not save this setting. Please retry.')
+    }
+    // Never echo a credential back into chat or its linked-device history.
+    await message.send(`${parsed.key} updated.`)
+  }, lang.plugins.setvar.desc
 )
 
 // allvar is registered by hosting-settings.js, including hosted deployments.

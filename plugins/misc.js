@@ -20,7 +20,8 @@ bot(
     if (!match) {
       return await message.send(lang.plugins.status.usage)
     }
-    await handleSetting(message, 'AUTO_STATUS_VIEW', match)
+    const value = match.trim().toLowerCase()
+    await handleSetting(message, 'AUTO_STATUS_VIEW', value === 'on' ? 'no-dl' : value)
     await message.send(lang.plugins.common.update)
   }
 )
